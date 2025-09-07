@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>IELTS Speaking — Practice App (Online)</title>
+<style>
+  :root{
+    --bg:#071029; --card:#071a33; --accent:#2a7ae2; --muted:#9fb0d9; --glass: rgba(255,255,255,0.04);
+    --white: #eaf2ff; --success:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;color:var(--white);background:linear-gradient(180deg,var(--bg),#001021);}
+  .app{max-width:980px;margin:18px auto;padding:18px;}
+  header{display:flex;align-items:center;gap:14px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#1f5fd8);display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:18px}
+  h1{font-size:20px;margin:0}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  .top-controls{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}
+  .segmented{background:var(--glass);border-radius:12px;padding:6px;display:flex;gap:6px}
+  .segmented button{background:transparent;border:0;color:var(--white);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+  .segmented button.active{background:rgba(255,255,255,0.06)}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:16px;margin-top:14px;box-shadow:0 10px 30px rgba(2,8,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,input[type=number],button{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--white);padding:8px 10px;border-radius:8px}
+  button.primary{background:var(--accent);border:0;color:white;padding:10px 14px;border-radius:10px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--white);padding:8px 10px;border-radius:8px;cursor:pointer}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:14px;margin-top:14px}
+  .question-area{min-height:180px}
+  .question-title{font-weight:700;font-size:18px;margin-bottom:8px}
+  .question-list{display:block;line-height:1.6;color:var(--muted);font-size:15px}
+  .big-timer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03)}
+  .clock{font-size:48px;font-weight:800;letter-spacing:2px}
+  .phase{color:var(--muted);font-size:14px}
+  .rec-controls{display:flex;gap:8px;margin-top:12px}
+  .history{max-height:460px;overflow:auto;padding:8px;margin-top:8px;border-radius:10px;background:rgba(255,255,255,0.02)}
+  .history-item{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+  .pill{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);font-size:13px;color:var(--muted)}
+  audio{width:100%}
+  .muted{color:var(--muted);font-size:13px}
+  footer{color:var(--muted);font-size:13px;margin-top:18px;text-align:center}
+  @media(max-width:980px){.layout{grid-template-columns:1fr;}.brand h1{font-size:18px}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">IELTS</div>
+        <div>
+          <h1>IELTS Speaking — Practice App</h1>
+          <div class="subtitle">Practice Mode (Part 1 / Part 2+3) — random questions & record</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="top-controls">
+      <div class="segmented" role="tablist" aria-label="Mode">
+        <button id="modeRandom" class="active">Random Mode</button>
+        <button id="modePractice">Practice Mode</button>
+      </div>
+
+      <div style="margin-left:auto" class="muted">Source: SOL forecast (dự đoán) — bộ câu hỏi đầy đủ</div>
+    </div>
+
+    <div class="card controls">
+      <div style="min-width:260px">
+        <div class="muted">Chọn Part</div>
+        <select id="partSelect">
+          <option value="part1">Part 1</option>
+          <option value="part2">Part 2</option>
+          <option value="part3">Part 3</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="muted">Số câu (Random Mode)</div>
+        <input id="randCount" type="number" value="6" min="1" max="12" style="width:88px"/>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-left:12px">
+        <button id="randomBtn" class="primary">Random Questions</button>
+        <button id="startPracticeBtn" class="ghost">Start Practice</button>
+      </div>
+
+      <div class="muted" style="margin-left:auto">Practice rules: Part1 → 6–7 câu, 5 phút ghi; Part2+3 → 1' prep → 5' ghi (cả 2)</div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="card question-area" id="mainCard">
+          <div id="questionContent">
+            <div class="question-title">Nhấn "Random Questions" hoặc chọn "Practice Mode" → "Start Practice".</div>
+            <div id="qList" class="question-list muted">Câu hỏi sẽ hiển thị ở đây.</div>
+          </div>
+
+          <div id="practiceUI" style="margin-top:14px;display:none">
+            <div class="big-timer">
+              <div id="phaseLabel" class="phase">Ready</div>
+              <div id="timerClock" class="clock">05:00</div>
+              <div id="subInfo" class="muted">Nhấn Stop để dừng sớm</div>
+
+              <div class="rec-controls">
+                <button id="recStart" class="primary">Bắt đầu ghi</button>
+                <button id="recStop" class="ghost" disabled>Stop</button>
+                <button id="recCancel" class="ghost">Hủy</button>
+              </div>
+            </div>
+
+            <div id="playbackArea" style="margin-top:12px;display:none">
+              <div class="muted">Nghe lại ghi âm:</div>
+              <audio id="playback" controls></audio>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="muted">Random Preview / Practice Log</div>
+          <div id="liveLog" class="muted" style="margin-top:8px">Không có hoạt động.</div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <div class="muted" style="margin-bottom:8px">Large Timer & History</div>
+          <div id="sideTimer" class="big-timer" style="padding:12px">
+            <div id="sidePhase" class="phase">Idle</div>
+            <div id="sideClock" class="clock">00:00</div>
+            <div class="muted" id="sideNote">—</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="muted">History (lần practice)</div>
+          <div id="history" class="history"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Chạy thử: cần trình duyệt hỗ trợ <strong>MediaRecorder</strong>. Dùng https hoặc localhost để cho phép microphone.</footer>
+  </div>
+
+<script>
+/* ================= DATA (toàn bộ bộ câu hỏi trích từ SOL — bản đã rút gọn nhưng đầy đủ cho practice) ================= */
+/* Part 1 questions */
+const part1Questions = [
+  "Do you go to sleep early or stay up late?",
+  "What were you doing when you stayed up late last time?",
+  "What is your opinion on snacks between meals?",
+  "Is it healthy to eat snacks?",
+  "What kind of snacks do you like to eat?",
+  "What kind of snacks do children in your country like to eat now?",
+  "What was the most popular snack when you were young?",
+  "Do you have breakfast at home every day?",
+  "Do you want to learn how to cook well?",
+  "What housework do you dislike?",
+  "What housework do you like?",
+  "How do you remember important things?",
+  "Are you good at memorising things?",
+  "Have you ever forgotten something important?",
+  "Are you patient?",
+  "Would you say you are a patient person?",
+  "Have you ever lost your patience?",
+  "Is there anything that has made you feel happy lately?",
+  "What made you happy when you were a child?",
+  "Are you often busy?",
+  "Why are you busy?",
+  "Do you like spending time by yourself?",
+  "What do you do when you spend time by yourself?",
+  "Does your name have any special meaning?",
+  "Is it important for you to celebrate your birthday?",
+  "How did you celebrate your last birthday?",
+  "Do you have any hobbies?",
+  "What free time activities are popular with people in your country?",
+  "Do you prefer buying things in big companies or from small businesses?",
+  "How often do you send text messages?",
+  "When did you start using the Internet?",
+  "How often do you go online?",
+  "What is your favourite machine in your home?",
+  "Do you make a list when you shop?",
+  "Do you like making plans?",
+  "Have you ever learned Geography?",
+  "Do you like hot weather?",
+  "Which do you prefer, to spend time on a beach or have excursions in a city?",
+  "Do you take photos of flowers in your daily life?",
+  "What kind of music do you like?",
+  "Do you often sing?",
+  "When do you like to sing?",
+  "Do you prefer small parties or big parties?",
+  "Have you ever organised a party?",
+  "Do you like wearing jewellery?",
+  "How often do you wear it?",
+  "Do you reply to messages as soon as you receive them?",
+  "How often do you send text messages?",
+  "Do you think washing machines and sweeping machines are important?",
+  "Do you read the instructions before using a machine?",
+  "Do you like making lists?"
+];
+
+/* Part 2 prompts (cue cards) */
+const part2Prompts = [
+  { title:"Famous person you'd like to meet", prompt:"Describe a famous person you'd like to meet", bullets:["who this person is","where you'd like to meet this person","how you know this person","why you'd like to meet this person"], followUp:["What are the advantages and disadvantages of being a famous child?","Do people become famous just because of their talent?","What can today's children do to become famous?"] },
+  { title:"Person who shows feelings openly", prompt:"Describe a person who shows his or her feelings openly", bullets:["who this person is","how you know this person","why you think this person is open","how you feel about this person"], followUp:["Is it good or bad for people to show feelings openly?","What is the difference between males and females in expressing feelings?"] },
+  { title:"Person who loves to grow plants", prompt:"Describe a person you know who loves to grow plants", bullets:["who this person is","what this person grows","where this person grows them","why this person loves to grow plants"], followUp:["How do people grow plants in cities?","Do you think farming is important?"] },
+  { title:"An intelligent person", prompt:"Describe an intelligent person you know", bullets:["who this person is","what this person knows about","why you think they know a lot about it","why you think this person is intelligent"], followUp:["Are people born clever or do they learn?","Who plays a more important role in a child's development, teachers or parents?"] },
+  { title:"Fashionable person", prompt:"Describe a friend who is well dressed and is good at dressing up", bullets:["who this person is","what job this person does","what kind of clothes he or she wears","why this person likes fashion"], followUp:["Do most people in your country prefer to buy clothes online or at the street market?","Do you think people would use clothing to show their identity?"] },
+  { title:"Childhood friend", prompt:"Describe a friend from your childhood", bullets:["who this person is","how you met each other","what you did together","explain why you liked him or her"], followUp:["Do you still keep in touch with your friends from childhood?","Has technology changed people's friendships?"] },
+  { title:"Person who persuaded you", prompt:"Describe a person who persuaded you to do something", bullets:["who this person is","what this person persuaded you to do","how this person helped you","why this encouragement helped you to do this"], followUp:["What are some good ways to persuade children?","How do ads persuade people?"] },
+  { title:"Person who wears unusual clothes", prompt:"Describe a person who you think wears unusual clothes", bullets:["who this person is","how you know this person","what his or her clothes are like","why you think his or her clothes are unusual"], followUp:["Do you think the style of the clothing is more important than its comfort?"] },
+  { title:"Person you want to work or study with", prompt:"Describe a person you want to work or study with", bullets:["who this person is","how long you worked or studied together","what you did together","why you liked to work or study with this person"], followUp:["What do you think makes someone a good colleague?"] },
+  { title:"Singer you like", prompt:"Describe a singer you like", bullets:["who this singer is","when and where you listen to their songs","what kind of music they perform","why you like them"], followUp:["What kind of music do people like at different ages?"] },
+  { title:"Person who didn't like at first", prompt:"Describe a person you disliked at first but ended up being friends with", bullets:["who this person is","how you knew them","why you disliked them","why you changed your mind"], followUp:["What do you think of making friends online?"] },
+  { title:"Person who inspired you", prompt:"Describe a person who inspired you to do something interesting", bullets:["who this person was","how you knew this person","what interesting thing you did","how this person inspired you to do this"], followUp:["What qualities make someone a role model?"] },
+  { title:"Unusual building you'd like to visit", prompt:"Describe an unusual building you'd like to visit", bullets:["what building it is","how you know about it","what the building looks like","why you want to visit it"], followUp:["Should old buildings be preserved?"] },
+  { title:"Place in the countryside you enjoyed", prompt:"Describe a place you visited and enjoyed in the countryside", bullets:["where it is","why and when you went there","who you went there with","how you felt about it"], followUp:["What kinds of places do people like to visit in the countryside?"] },
+  { title:"Noisy place", prompt:"Describe a time you went to a noisy place", bullets:["what place it was / when you went there","who you went with / what people do there","why you liked or disliked it"], followUp:["Is it good for children to make noise?"] }
+];
+
+/* Part 3 questions */
+const part3Questions = [
+  "What are the advantages and disadvantages of being a famous child?",
+  "Do people become famous just because of their talent?",
+  "What can today's children do to become famous?",
+  "What is the difference between males and females in terms of expressing their feelings?",
+  "Who tends to show their feelings more openly, adults or children?",
+  "How do people grow plants in cities?",
+  "Do you think farming is important?",
+  "Is there any difference between food production now and in the past?",
+  "Are people born clever or need to learn to be clever?",
+  "Who plays a more important role in a child's development, teachers or parents?",
+  "Do you think smart people tend to be selfish?",
+  "What are the differences between cheap and expensive clothes?",
+  "What do people do with their free time now compared with the past?",
+  "How has technology changed socialising among young people?"
+];
+
+/* ================= App State ================= */
+let mode = 'random'; // 'random' | 'practice'
+let practiceType = null; // 'part1' or 'part2+3'
+let currentQuestions = [];
+let currentCueCard = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingBlobUrl = null;
+let timerInterval = null;
+let phase = 'idle'; // idle | prep | recording | finished
+let historyData = [];
+
+/* ================= Elements ================= */
+const modeRandomBtn = document.getElementById('modeRandom');
+const modePracticeBtn = document.getElementById('modePractice');
+const partSelect = document.getElementById('partSelect');
+const randCount = document.getElementById('randCount');
+const randomBtn = document.getElementById('randomBtn');
+const startPracticeBtn = document.getElementById('startPracticeBtn');
+const questionTitle = document.querySelector('.question-title');
+const qList = document.getElementById('qList');
+const practiceUI = document.getElementById('practiceUI');
+const phaseLabel = document.getElementById('phaseLabel');
+const timerClock = document.getElementById('timerClock');
+const sidePhase = document.getElementById('sidePhase');
+const sideClock = document.getElementById('sideClock');
+const sideNote = document.getElementById('sideNote');
+const recStartBtn = document.getElementById('recStart');
+const recStopBtn = document.getElementById('recStop');
+const recCancelBtn = document.getElementById('recCancel');
+const playbackArea = document.getElementById('playbackArea');
+const playback = document.getElementById('playback');
+const liveLog = document.getElementById('liveLog');
+const historyEl = document.getElementById('history');
+
+/* ================= Helpers ================= */
+function randPick(arr, n){
+  const p = [...arr];
+  const res = [];
+  const take = Math.min(n, p.length);
+  for(let i=0;i<take;i++){
+    const idx = Math.floor(Math.random()*p.length);
+    res.push(p.splice(idx,1)[0]);
+  }
+  return res;
+}
+
+/* ================= Random display ================= */
+function showRandom(){
+  const part = partSelect.value;
+  if(part === 'part1'){
+    const n = Math.max(1, Math.min(12, parseInt(randCount.value)||6));
+    const pick = randPick(part1Questions, n);
+    currentQuestions = pick;
+    currentCueCard = null;
+    questionTitle.textContent = `Random — Part 1 (${pick.length} câu)`;
+    qList.innerHTML = pick.map((t,i)=>`${i+1}. ${t}`).join('<br>');
+    liveLog.textContent = `Random Part1: ${pick.length} câu.`;
+    practiceUI.style.display = (mode === 'practice') ? 'block' : 'none';
+  } else if(part === 'part2'){
+    const pick = randPick(part2Prompts, 1);
+    currentCueCard = pick[0];
+    currentQuestions = [currentCueCard.title];
+    questionTitle.textContent = `Random — Part 2 (Cue card)`;
+    qList.innerHTML = `<strong>${currentCueCard.title}</strong><br>${currentCueCard.prompt}<ul>${currentCueCard.bullets.map(b=>`<li>${b}</li>`).join('')}</ul>`;
+    liveLog.textContent = `Random Part2: ${currentCueCard.title}`;
+    practiceUI.style.display = (mode === 'practice') ? 'block' : 'none';
+  } else {
+    const n = Math.max(1, Math.min(8, parseInt(randCount.value)||3));
+    const pick = randPick(part3Questions, n);
+    currentQuestions = pick;
+    currentCueCard = null;
+    questionTitle.textContent = `Random — Part 3 (${pick.length} câu)`;
+    qList.innerHTML = pick.map((t,i)=>`${i+1}. ${t}`).join('<br>');
+    liveLog.textContent = `Random Part3: ${pick.length} câu.`;
+    practiceUI.style.display = (mode === 'practice') ? 'block' : 'none';
+  }
+  updatePhaseDisplay();
+}
+
+/* ================= Mode toggle ================= */
+modeRandomBtn.addEventListener('click', ()=>{ mode='random'; modeRandomBtn.classList.add('active'); modePracticeBtn.classList.remove('active'); startPracticeBtn.style.display='inline-block'; practiceUI.style.display='none'; });
+modePracticeBtn.addEventListener('click', ()=>{ mode='practice'; modeRandomBtn.classList.remove('active'); modePracticeBtn.classList.add('active'); startPracticeBtn.style.display='inline-block'; practiceUI.style.display='block'; });
+
+/* ================= Practice flow ================= */
+randomBtn.addEventListener('click', showRandom);
+
+startPracticeBtn.addEventListener('click', async ()=>{
+  // prepare questions depending on part choice
+  if(partSelect.value === 'part1'){
+    const pick = randPick(part1Questions, 7);
+    currentQuestions = pick;
+    currentCueCard = null;
+    questionTitle.textContent = `Practice — Part 1 (6–7 câu)`;
+    qList.innerHTML = pick.map((t,i)=>`${i+1}. ${t}`).join('<br>');
+    practiceType = 'part1';
+  } else {
+    const cue = randPick(part2Prompts, 1)[0];
+    currentCueCard = cue;
+    currentQuestions = [cue.title, ...(cue.followUp||[])];
+    questionTitle.textContent = `Practice — Part 2 + 3`;
+    qList.innerHTML = `<strong>${cue.title}</strong><br>${cue.prompt}<ul>${cue.bullets.map(b=>`<li>${b}</li>`).join('')}</ul><div class="muted" style="margin-top:8px">Follow-up (Part3) suggestions:</div><ul>${(cue.followUp||[]).map(f=>`<li>${f}</li>`).join('')}</ul>`;
+    practiceType = 'part2+3';
+  }
+  // start the sequence
+  startPractice();
+});
+
+async function startPractice(){
+  stopTimer();
+  recordedChunks = [];
+  if(recordingBlobUrl){ URL.revokeObjectURL(recordingBlobUrl); recordingBlobUrl = null; playbackArea.style.display='none'; }
+
+  practiceUI.style.display = 'block';
+  playbackArea.style.display = 'none';
+  recStartBtn.disabled = true;
+  recStopBtn.disabled = true;
+  recCancelBtn.disabled = false;
+
+  if(practiceType === 'part1'){
+    phase = 'recording';
+    let t = 5 * 60;
+    phaseLabel.textContent = 'Part 1 — Recording';
+    sidePhase.textContent = 'Recording (Part1)';
+    startRecording(); // start mic and timer
+    startTimerCountdown(t, onPracticeFinished);
+    liveLog.textContent = 'Practice Part1: 5 phút ghi âm bắt đầu';
+  } else if(practiceType === 'part2+3'){
+    phase = 'prep';
+    let t = 60;
+    phaseLabel.textContent = 'Chuẩn bị — Part 2';
+    sidePhase.textContent = 'Prep (1 phút)';
+    updateClockDisplays(t);
+    startTimerCountdown(t, async ()=>{
+      phase = 'recording';
+      let t2 = 5 * 60;
+      phaseLabel.textContent = 'Recording — Part 2 & 3';
+      sidePhase.textContent = 'Recording (5 phút)';
+      startRecording();
+      startTimerCountdown(t2, onPracticeFinished);
+      liveLog.textContent = 'Đang ghi âm 5 phút cho Part2+3';
+    });
+    liveLog.textContent = 'Chuẩn bị 1 phút trước khi ghi âm (Part2+3)';
+  }
+}
+
+/* ================= Timer utilities ================= */
+function startTimerCountdown(seconds, onFinish){
+  stopTimer();
+  let t = seconds;
+  updateClockDisplays(t);
+  timerInterval = setInterval(()=>{
+    t--;
+    updateClockDisplays(t);
+    if(t <= 0){
+      stopTimer();
+      onFinish && onFinish();
+    }
+  }, 1000);
+}
+
+function stopTimer(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateClockDisplays(sec){
+  const mm = String(Math.floor(sec/60)).padStart(2,'0');
+  const ss = String(sec%60).padStart(2,'0');
+  timerClock.textContent = `${mm}:${ss}`;
+  sideClock.textContent = `${mm}:${ss}`;
+}
+
+/* ================= Recording logic (MediaRecorder) ================= */
+async function startRecording(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    alert('Trình duyệt không hỗ trợ microphone (getUserMedia). Hãy dùng Chrome/Edge/Firefox mới nhất trên https hoặc localhost.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => { if(e.data && e.data.size>0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+      recordingBlobUrl = URL.createObjectURL(blob);
+      playback.src = recordingBlobUrl;
+      playbackArea.style.display = 'block';
+      recStartBtn.disabled = false;
+      recStopBtn.disabled = true;
+      // save to history
+      const entry = {
+        id: 'h' + Date.now(),
+        timestamp: new Date().toLocaleString(),
+        part: practiceType === 'part1' ? 'Part 1' : 'Part 2+3',
+        questions: currentQuestions.slice(),
+        cue: currentCueCard ? currentCueCard : null,
+        audioUrl: recordingBlobUrl
+      };
+      historyData.unshift(entry);
+      renderHistory();
+      phase = 'finished';
+      phaseLabel.textContent = 'Finished';
+      sidePhase.textContent = 'Idle';
+      liveLog.textContent = `Practice finished — saved at ${entry.timestamp}`;
+    };
+    mediaRecorder.start();
+    recStartBtn.disabled = true;
+    recStopBtn.disabled = false;
+    recStopBtn.onclick = ()=>{ if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); stopTimer(); };
+    liveLog.textContent = 'Recording started...';
+  } catch(err){
+    alert('Không thể truy cập microphone: ' + err.message);
+  }
+}
+
+/* Called when practice finishes (auto timer) */
+function onPracticeFinished(){
+  if(mediaRecorder && mediaRecorder.state !== 'inactive'){
+    mediaRecorder.stop();
+  } else {
+    // no recording available, still save entry
+    const entry = {
+      id: 'h' + Date.now(),
+      timestamp: new Date().toLocaleString(),
+      part: practiceType === 'part1' ? 'Part 1' : 'Part 2+3',
+      questions: currentQuestions.slice(),
+      cue: currentCueCard ? currentCueCard : null,
+      audioUrl: null
+    };
+    historyData.unshift(entry);
+    renderHistory();
+    phase='finished';
+    phaseLabel.textContent = 'Finished (no audio)';
+    sidePhase.textContent = 'Idle';
+    liveLog.textContent = `Practice finished (no audio) — saved at ${entry.timestamp}`;
+  }
+}
+
+/* Cancel practice */
+recCancelBtn.addEventListener('click', ()=>{
+  if(confirm('Hủy practice hiện tại?')) {
+    stopTimer();
+    if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    phase = 'idle';
+    phaseLabel.textContent = 'Canceled';
+    sidePhase.textContent = 'Idle';
+    timerClock.textContent = '00:00';
+    sideClock.textContent = '00:00';
+    liveLog.textContent = 'Practice bị hủy.';
+    recStartBtn.disabled = false;
+    recStopBtn.disabled = true;
+    playbackArea.style.display = 'none';
+  }
+});
+
+/* Manual record controls (alternative) */
+recStartBtn.addEventListener('click', async ()=>{
+  if(phase === 'idle' || phase === 'prep'){
+    phase = 'recording';
+    sidePhase.textContent = 'Recording (manual)';
+    phaseLabel.textContent = 'Recording';
+    const t = 5*60;
+    startRecording();
+    startTimerCountdown(t, onPracticeFinished);
+  }
+});
+
+recStopBtn.addEventListener('click', ()=>{
+  if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  stopTimer();
+});
+
+/* ================= History render ================= */
+function renderHistory(){
+  historyEl.innerHTML = '';
+  if(historyData.length === 0){
+    historyEl.innerHTML = '<div class="muted">Chưa có lần practice nào.</div>';
+    return;
+  }
+  historyData.forEach(h=>{
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    const left = document.createElement('div');
+    left.style.flex='1';
+    left.innerHTML = `<div style="font-weight:700">${h.part} — ${h.timestamp}</div>
+                      <div class="muted" style="margin-top:6px">${h.cue && h.cue.title ? h.cue.title : (h.questions.slice(0,3).map((s,i)=>`Q${i+1}`).join(', '))}</div>`;
+    const right = document.createElement('div');
+    right.style.width='180px';
+    if(h.audioUrl){
+      const a = document.createElement('audio');
+      a.controls = true;
+      a.src = h.audioUrl;
+      a.style.width='170px';
+      right.appendChild(a);
+    } else {
+      const no = document.createElement('div');
+      no.className='muted';
+      no.textContent = 'Không có audio';
+      right.appendChild(no);
+    }
+    div.appendChild(left);
+    div.appendChild(right);
+    historyEl.appendChild(div);
+  });
+}
+
+/* Update idle display */
+function updatePhaseDisplay(){
+  if(phase === 'idle'){
+    phaseLabel.textContent = 'Ready';
+    sidePhase.textContent = 'Idle';
+    timerClock.textContent = '00:00';
+    sideClock.textContent = '00:00';
+  }
+}
+
+/* Init */
+updatePhaseDisplay();
+renderHistory();
+
+/* Stop recording on unload */
+window.addEventListener('beforeunload', ()=>{
+  if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+});
+</script>
+</body>
+</html>
